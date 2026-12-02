@@ -1399,11 +1399,11 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 		/**
 		 * Sanitize before save.
 		 *
-		 * @param array<array-key, mixed> $post POST Data.
+		 * @param array<array-key, mixed>|null $post POST Data.
 		 *
 		 * @return array<array-key, mixed>
 		 */
-		public function sanitize_settings( array $post ): array {
+		public function sanitize_settings( ?array $post ): array {
 
 			/**
 			 * Old data.
@@ -1411,6 +1411,10 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 			 * @var array<array-key, mixed> $old_data
 			 */
 			$old_data = $this->get_options();
+
+			if ( null === $post ) {
+				return $old_data;
+			}
 
 			$data = $this->sanitize_fields( $post );
 
@@ -1461,8 +1465,6 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 			$public_data  = array();
 			$private_data = array();
 
-			$default_checkbox_value = 'no';
-
 			foreach ( $fields as $key => $field ) {
 
 				$sanitize_callback = $field->get_sanitize_callback();
@@ -1470,6 +1472,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 				$options           = $field->get_options();
 				$value             = $field->get_value();
 				$default           = $field->get_default_value();
+				$is_multiple       = $field->has_attribute( 'multiple' );
 
 				// We do not save CONST value in db.
 				if ( $field->has_constant_value() ) {
@@ -1493,7 +1496,13 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 				// Conditional value key is not set here if it's hidden.
 				// So if is there any default value, we will set.
 				if ( ! isset( $data[ $key ] ) ) {
+
 					$data[ $key ] = $value;
+
+					// Multi SelectBox like select2 empty value should empty array.
+					if ( 'select' === $type && $is_multiple ) {
+						$data[ $key ] = array();
+					}
 				}
 
 				$public_data[ $key ] = map_deep( $data[ $key ], $sanitize_callback );
