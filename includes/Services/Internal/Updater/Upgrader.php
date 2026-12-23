@@ -57,9 +57,9 @@ if ( ! class_exists( '\StorePress\AdminUtils\Services\Internal\Updater\Upgrader'
 		 * 5. Reactivates the plugin
 		 * 6. Clears plugin cache
 		 *
-		 * @param string                  $plugin  Path to the plugin file relative to the plugins directory.
-		 * @param string                  $package URL or path to the plugin zip file for the target version.
-		 * @param array<array-key, mixed> $args    {
+		 * @param string               $plugin  Path to the plugin file relative to the plugins directory.
+		 * @param string               $package URL or path to the plugin zip file for the target version.
+		 * @param array<string, mixed> $args    {
 		 *     Optional. Arguments for the rollback operation. Default empty array.
 		 *
 		 *     @type bool $clear_update_cache Whether to clear the plugin updates cache if successful.

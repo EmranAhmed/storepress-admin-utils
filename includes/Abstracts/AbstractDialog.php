@@ -291,8 +291,10 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractDialog' ) ) {
 		 *
 		 * Override this method to specify a custom width for the dialog.
 		 * Return an empty string to use the default width defined in CSS.
+		 * Must be a CSS length. Percentages are not supported and fall back
+		 * to the default width.
 		 *
-		 * @return string CSS width value (e.g., '500px', '50%', '30rem') or empty string.
+		 * @return string CSS width value (e.g., '500px', '30rem', '50vw', '80%') or empty string.
 		 *
 		 * @since 1.0.0
 		 *
@@ -302,9 +304,9 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractDialog' ) ) {
 		 *     return '600px';
 		 * }
 		 *
-		 * // Responsive percentage width:
+		 * // Responsive viewport width:
 		 * public function width(): string {
-		 *     return '80%';
+		 *     return '80vw';
 		 * }
 		 *
 		 * // Use default width:

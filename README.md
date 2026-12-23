@@ -389,8 +389,13 @@ composer require storepress/admin-utils
 	defined( 'ABSPATH' ) || die( 'Keep Silent' );
 	
 	use StorePress\AdminUtils\Abstracts\AbstractSettings;
+	use function StorePress\Example\get_plugin_file;
 	
 	class AdminPage extends AbstractSettings {
+		
+		public function plugin_file(): string {
+			return get_plugin_file();
+		}
 		
 		public function settings_id(): string {
 			return 'example-plugin-settings';
@@ -1166,6 +1171,7 @@ array(
 	use StorePress\AdminUtils\Abstracts\AbstractUpdater;
 	use StorePress\AdminUtils\Traits\SingletonTrait;
 	use function StorePress\Example\get_container;
+	use function StorePress\Example\get_plugin_file;
 	
 	/**
 	 * Updater Class.
@@ -1178,6 +1184,10 @@ array(
 	class Updater extends AbstractUpdater {
 		
 		use SingletonTrait;
+		
+		public function plugin_file(): string {
+			return get_plugin_file();
+		}
 		
 		public function license_key(): string {
 			// return get_container()->get( Settings::class )->get_option( 'license' );
@@ -1239,6 +1249,7 @@ array(
 	use StorePress\AdminUtils\Abstracts\AbstractDeactivationFeedback;
 	use StorePress\AdminUtils\Traits\SingletonTrait;
 	use function StorePress\Example\get_container;
+	use function StorePress\Example\get_plugin_file;
 	
 	/**
 	 * Changelog Dialog Class.
@@ -1251,6 +1262,10 @@ array(
 	class DeactivationFeedback extends AbstractDeactivationFeedback {
 		
 		use SingletonTrait;
+		
+		public function plugin_file(): string {
+			return get_plugin_file();
+		}
 		
 		/**
 		 * Get deactivation title.
@@ -1384,6 +1399,351 @@ array(
 	}
 ```
 
+## `AbstractDialog` class usages example
+
+- `StorePress\AdminUtils\Abstracts\AbstractDialog` renders a modal in the WordPress admin with the native HTML `<dialog>` element.
+- PHP prints the hidden dialog in the admin footer and loads the `dialog` script and style. JavaScript opens it with `StorePress.AdminDialog()`.
+- The dialog **does not open by itself**. You have to trigger it, see [Open the dialog](#open-the-dialog).
+
+| Method              | Required | Description                                                                                                     |
+|---------------------|----------|-----------------------------------------------------------------------------------------------------------------|
+| `id()`              | Yes      | Unique element ID, without `#`.                                                                                 |
+| `title()`           | Yes      | Header title.                                                                                                   |
+| `content()`         | Yes      | Body HTML. Filtered with `wp_kses()`, common form tags are allowed.                                             |
+| `plugin_file()`     | Yes      | Main plugin file. Used to locate the package scripts and template.                                              |
+| `has_capability()`  | Yes      | Who can see the dialog, and on which page. Triggers a warning on `WP_DEBUG` if not overridden.                  |
+| `get_buttons()`     | Yes      | Footer buttons. Return `array()` for no footer. Triggers a warning on `WP_DEBUG` if not overridden.             |
+| `get_sub_title()`   | No       | Text above the content.                                                                                         |
+| `width()`           | No       | Maximum width as a CSS length, like `600px`, `40rem` or `80vw`. Percentages are not supported. Default `500px`. |
+| `use_form()`        | No       | Return `false` to remove the `<form>` wrapper. Only works when there are no buttons.                            |
+| `enqueue_scripts()` | No       | Override to load your own script. Call `parent::enqueue_scripts()` first.                                       |
+| `init()`            | No       | Runs after the constructor. Register your own hooks here, because `hooks()` is `final`.                         |
+
+### Create the dialog class
+
+This example opens an "Invite a teammate" form on the plugin settings page and submits it over Ajax.
+
+```php
+<?php
+
+	declare( strict_types=1 );
+	
+	namespace StorePress\Example\Integrations;
+	
+	defined( 'ABSPATH' ) || die( 'Keep Silent' );
+	
+	use StorePress\AdminUtils\Abstracts\AbstractDialog;
+	use StorePress\AdminUtils\Traits\SingletonTrait;
+	use StorePress\Example\Services\Settings;
+	use function StorePress\Example\get_container;
+	use function StorePress\Example\get_plugin_file;
+	
+	/**
+	 * Invite Dialog Class.
+	 *
+	 * @name InviteDialog
+	 *
+	 * @phpstan-consistent-constructor
+	 */
+	
+	class InviteDialog extends AbstractDialog {
+		
+		use SingletonTrait;
+		
+		public function plugin_file(): string {
+			return get_plugin_file();
+		}
+		
+		// Register Ajax action.
+		public function init(): void {
+			add_action( 'wp_ajax_' . $this->ajax_action(), array( $this, 'process_ajax' ) );
+		}
+		
+		public function ajax_action(): string {
+			return 'example_plugin_invite';
+		}
+		
+		public function id(): string {
+			return 'example-invite-dialog';
+		}
+		
+		public function title(): string {
+			return 'Invite a teammate';
+		}
+		
+		public function get_sub_title(): string {
+			return 'We will send an invitation email.';
+		}
+		
+		public function width(): string {
+			return '600px';
+		}
+		
+		// Load and render the dialog on the settings page only.
+		public function has_capability(): bool {
+			return current_user_can( 'manage_options' ) && get_container()->get( Settings::class )->is_current_page();
+		}
+		
+		public function content(): string {
+			return '
+				<p>
+					<label for="example-invite-email">Email address</label>
+					<input class="widefat" type="email" id="example-invite-email" name="email" required />
+				</p>
+				<p class="example-invite-message" role="alert"></p>
+			';
+		}
+		
+		public function get_buttons(): array {
+			return array(
+				array(
+					'type'       => 'button', // button | link.
+					'label'      => 'Send Invite',
+					'attributes' => array(
+						'type'            => 'submit',
+						'data-action'     => 'submit', // Calls onSubmit().
+						'data-label'      => 'Send Invite',
+						'data-processing' => 'Sending...',
+						'class'           => array( 'button', 'button-primary' ),
+					),
+					'spinner'    => true,
+				),
+				array(
+					'type'       => 'button',
+					'label'      => 'Cancel',
+					'attributes' => array(
+						'type'        => 'button',
+						'data-action' => 'close', // Closes the dialog.
+						'class'       => array( 'button', 'button-secondary' ),
+					),
+				),
+			);
+		}
+		
+		// Load custom script after the dialog script.
+		public function enqueue_scripts(): void {
+			
+			if ( ! $this->has_capability() ) {
+				return;
+			}
+			
+			parent::enqueue_scripts();
+			
+			wp_enqueue_script(
+				'example-invite-dialog',
+				$this->assets_url() . '/js/invite-dialog.js',
+				array( $this->get_package_script_handle( 'dialog' ), 'wp-util' ), // wp-util is for wp.ajax.
+				$this->assets_version( '/js/invite-dialog.js' ),
+				array( 'in_footer' => true )
+			);
+			
+			wp_localize_script(
+				'example-invite-dialog',
+				'EXAMPLE_INVITE_DIALOG_PARAMS',
+				array(
+					'dialog' => sprintf( '#%s', $this->get_id() ),
+					'action' => $this->ajax_action(),
+					'nonce'  => wp_create_nonce( $this->ajax_action() ),
+				)
+			);
+		}
+		
+		public function process_ajax(): void {
+			
+			check_ajax_referer( $this->ajax_action() );
+			
+			// Do not use has_capability() here, Ajax request is not the settings page.
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json_error( array( 'message' => 'Sorry, you are not allowed to do this.' ) );
+			}
+			
+			$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+			
+			if ( ! is_email( $email ) ) {
+				wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
+			}
+			
+			// Process your task.
+			
+			wp_send_json_success();
+		}
+	}
+```
+
+### Register the dialog
+
+Create the instance on every admin request, including Ajax, and before `admin_enqueue_scripts`. A service provider does both. Add it to `get_service_providers()` in your `Plugin` class.
+
+```php
+<?php
+	
+	declare( strict_types=1 );
+
+	namespace StorePress\Example\ServiceProviders;
+
+	defined( 'ABSPATH' ) || die( 'Keep Silent' );
+	
+	use StorePress\AdminUtils\Abstracts\AbstractServiceProvider;
+	use StorePress\AdminUtils\Traits\SingletonTrait;
+	use StorePress\Example\Containers\Container;
+	use StorePress\Example\Integrations\InviteDialog;
+	
+	/** @phpstan-consistent-constructor */
+	class InviteDialogServiceProvider extends AbstractServiceProvider {
+		
+		use SingletonTrait;
+		
+		public function get_container(): Container {
+			return Container::instance();
+		}
+		
+		public function register(): void {
+			$this->get_container()->register(
+				InviteDialog::class,
+				function () {
+					return InviteDialog::instance();
+				}
+			);
+		}
+		
+		public function boot(): void {
+			$this->get_container()->get( InviteDialog::class );
+		}
+	}
+```
+
+### Open the dialog
+
+Add a trigger anywhere on the page where the dialog is rendered, for example in `add_basic_settings_page()`:
+
+```html
+<button type="button" class="button example-invite-button" data-email="hello@example.com">Invite a teammate</button>
+```
+
+Then open the dialog from `assets/js/invite-dialog.js`:
+
+```js
+( function ( window, wp, params ) {
+	const document = window.document;
+
+	// Show or remove the processing state of submit buttons.
+	const setProcessing = ( $saveButtons, processing ) => {
+		$saveButtons.forEach( ( $saveButton ) => {
+			const { label, processing: processingLabel } = $saveButton.dataset;
+
+			$saveButton.disabled = processing;
+			$saveButton.querySelector( '.button-text' ).textContent = processing
+				? processingLabel
+				: label;
+			$saveButton
+				.querySelector( '.spinner' )
+				.classList.toggle( 'is-active', processing );
+		} );
+	};
+
+	const openDialog = ( email = '' ) => {
+		window.StorePress.AdminDialog( {
+			selector: params.dialog,
+
+			// Runs right after the dialog opens.
+			onOpen( $dialog ) {
+				const $email = $dialog.querySelector( '[name="email"]' );
+				$email.value = email;
+				$email.focus();
+			},
+
+			// Runs on every close: close button, Esc key, backdrop click or $dialog.close().
+			onClose( $dialog, $saveButtons ) {
+				$dialog.querySelector( 'form' ).reset();
+				$dialog.querySelector( '.example-invite-message' ).textContent = '';
+				setProcessing( $saveButtons, false );
+			},
+
+			// Runs on submit button click or Enter key. The dialog stays open until you close it.
+			onSubmit( $dialog, $saveButtons ) {
+				const $form = $dialog.querySelector( 'form' );
+				const $message = $dialog.querySelector( '.example-invite-message' );
+
+				// Browser validation does not run automatically.
+				if ( ! $form.reportValidity() ) {
+					$dialog.classList.remove( 'loading' );
+					return;
+				}
+
+				$message.textContent = '';
+				setProcessing( $saveButtons, true );
+
+				wp.ajax
+					.post( params.action, {
+						_ajax_nonce: params.nonce,
+						email: $form.elements.email.value,
+					} )
+					.done( () => {
+						$dialog.close();
+					} )
+					.fail( ( error ) => {
+						// Keep the dialog open to try again.
+						$dialog.classList.remove( 'loading' );
+						setProcessing( $saveButtons, false );
+						$message.textContent =
+							error?.message ?? 'Something went wrong. Please try again.';
+					} );
+			},
+		} );
+	};
+
+	// Trigger: open on button click.
+	document.addEventListener( 'click', ( event ) => {
+		const $button = event.target.closest( '.example-invite-button' );
+
+		if ( ! $button ) {
+			return;
+		}
+
+		event.preventDefault();
+		openDialog( $button.dataset.email );
+	} );
+} )( window, window.wp, window.EXAMPLE_INVITE_DIALOG_PARAMS );
+```
+
+#### Other ways to trigger
+
+```js
+// Open on page load. Call it from a script that depends on the dialog script.
+StorePress.AdminDialog( { selector: '#example-invite-dialog' } );
+
+// Open by event. All three callbacks are required here.
+document.dispatchEvent(
+	new CustomEvent( 'storepress:request-dialog-open', {
+		detail: {
+			selector: '#example-invite-dialog',
+			onOpen: ( $dialog, $saveButtons, $closeButtons ) => {},
+			onClose: ( $dialog, $saveButtons, $closeButtons ) => {},
+			onSubmit: ( $dialog, $saveButtons, $closeButtons ) => $dialog.close(),
+		},
+	} )
+);
+```
+
+#### `StorePress.AdminDialog()` options
+
+| Option     | Required | Description                                                                         |
+|------------|----------|-------------------------------------------------------------------------------------|
+| `selector` | Yes      | CSS selector of the dialog, like `#example-invite-dialog`.                          |
+| `onOpen`   | No       | Runs after the dialog opens. Use it to fill fields.                                 |
+| `onClose`  | No       | Runs when the dialog closes. Use it to reset the form and buttons.                  |
+| `onSubmit` | No       | Runs on submit button click or Enter key. Call `$dialog.close()` when you are done. |
+
+Every callback receives `( $dialog, $saveButtons, $closeButtons )`.
+
+#### Good to know
+
+- Before `onSubmit` runs, the dialog gets the `loading` class, which blocks clicks on its links and buttons and on the backdrop. Close the dialog or remove the class when you are done.
+- Enter key calls `onSubmit` only when the dialog has an enabled submit button. On a focused button or link, it activates that button or link instead.
+- Enter key also submits from inside a `<textarea>`, it does not add a new line.
+- If the dialog is not on the page, a `Dialog Selector: "..." not found.` error is shown in the browser console. Check `has_capability()` and that the class is initialized.
+- Do not call `$dialog.showModal()` directly. It opens the dialog, but the buttons and callbacks will not work.
+
 ## `ServiceContainer` class usages example
 
 ```php
@@ -1419,7 +1779,7 @@ array(
 - so you write your caching logic once and it works on any host.
 - When no persistent object cache is present, `AbstractCache` stores each value alongside a **group version token** (based on `time()`). 
 - On read, it compares the stored version against the current group version — if they differ, the value is treated as a miss. 
-- Calling `flush()` regenerates the token, so every old entry is invalidated at once without per-key deletes.
+- Calling `clear()` regenerates the token, so every old entry is invalidated at once without per-key deletes.
 - This is why you should always go through `get()` / `set()` rather than touching transients directly — the version wrapper is what makes group invalidation work.
 
 
@@ -1444,7 +1804,7 @@ array(
 
 #### Store and retrieve data
 
-- Use `set()` to store and `get()` to read. Values can be strings or arrays.
+- Use `set()` to store and `get()` to read `delete` for delete. Values can be strings or arrays.
 - `get()` returns `false` on a miss. Use `has()` / `is_empty()` to branch cleanly
 
 
@@ -1493,7 +1853,7 @@ $cache->add( 'api_response_with_' . $key, $data, HOUR_IN_SECONDS );
 
 add_action( 'my_plugin_data_updated', function () {
   $cache = Cache::instance();
-	$cache->flush();
+	$cache->clear();
 } );
 ```
 

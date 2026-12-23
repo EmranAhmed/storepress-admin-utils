@@ -202,7 +202,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Services\Internal\Updater\Rollback'
 		 *
 		 * Returns the slug for the hidden parent menu that contains the rollback submenu.
 		 *
-		 * @return string The main menu slug.
+		 * @return non-falsy-string The main menu slug.
 		 *
 		 * @since 1.0.0
 		 */
@@ -215,7 +215,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Services\Internal\Updater\Rollback'
 		 *
 		 * Returns the unique menu slug for this plugin's rollback page.
 		 *
-		 * @return string The menu slug.
+		 * @return non-falsy-string The menu slug.
 		 *
 		 * @since 1.0.0
 		 */

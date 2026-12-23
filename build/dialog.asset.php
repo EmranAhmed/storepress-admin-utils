@@ -2,5 +2,5 @@
 	'dependencies' => array(
 		'storepress-utils'
 	),
-	'version' => 'f3413395ded804f2641a'
+	'version' => '595b0a0e85384fd759a9'
 );

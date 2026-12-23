@@ -626,7 +626,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractDeactivationFeedb
 		/**
 		 * Get the dialog width CSS value. Empty string for default.
 		 *
-		 * @return string CSS width value (e.g., '500px', '50%') or empty string.
+		 * @return string CSS width value (e.g., '500px', '50vw', '80%'). Percentages are not supported or empty string.
 		 *
 		 * @since 1.0.0
 		 */

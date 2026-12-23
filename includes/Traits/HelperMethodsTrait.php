@@ -164,7 +164,7 @@ if ( ! trait_exists( '\StorePress\AdminUtils\Traits\HelperMethodsTrait' ) ) {
 		 *     'id'         => 'featured-card',
 		 * ];
 		 * $attrs = $this->get_html_attributes( $defaults, $custom );
-		 * // Result: 'class="card-featured" data-theme="dark" id="featured-card"'
+		 * // Result: 'class="card card-featured" data-theme="dark" id="featured-card"'
 		 * ```
 		 *
 		 * @example Using _exclude to skip specific attributes:
@@ -571,12 +571,11 @@ if ( ! trait_exists( '\StorePress\AdminUtils\Traits\HelperMethodsTrait' ) ) {
 		}
 
 		/**
-		 * Recursively merges multiple associative arrays with intelligent deep merging.
+		 * Merges multiple arrays, combining nested arrays one level deep.
 		 *
-		 * Unlike array_merge() or wp_parse_args(), this method preserves string keys
-		 * and recursively merges nested arrays. When the same key exists in multiple
-		 * arrays and both values are arrays, they are merged using wp_parse_args().
-		 * Otherwise, later values overwrite earlier ones.
+		 * When the same key exists in multiple arrays and both values are arrays, they
+		 * are merged using PHP array_merge(): later values win on string keys and list
+		 * items are appended. Otherwise, later values overwrite earlier ones.
 		 *
 		 * @template TKey of array-key
 		 * @template TValue
@@ -616,13 +615,12 @@ if ( ! trait_exists( '\StorePress\AdminUtils\Traits\HelperMethodsTrait' ) ) {
 		 * // ]
 		 * ```
 		 *
-		 * @example Non-array values overwrite completely:
+		 * @example Nested lists are appended, other values overwrite completely:
 		 * ```php
 		 * $first  = [ 'items' => [ 'a', 'b', 'c' ], 'count' => 3 ];
 		 * $second = [ 'items' => [ 'x', 'y' ], 'count' => 2 ];
 		 * $result = $this->array_merge( $first, $second );
-		 * // Result: [ 'items' => [ 'x', 'y' ], 'count' => 2 ]
-		 * // Note: Indexed arrays are replaced, not merged.
+		 * // Result: [ 'items' => [ 'a', 'b', 'c', 'x', 'y' ], 'count' => 2 ]
 		 * ```
 		 */
 		public function array_merge( array ...$arrays ): array {
@@ -631,14 +629,14 @@ if ( ! trait_exists( '\StorePress\AdminUtils\Traits\HelperMethodsTrait' ) ) {
 			foreach ( $arrays as $array ) {
 				foreach ( $array as $key => $value ) {
 					if ( isset( $result[ $key ] ) && is_array( $result[ $key ] ) && is_array( $value ) ) {
-						$result[ $key ] = wp_parse_args( $result[ $key ], $value );
+						$result[ $key ] = array_merge( $result[ $key ], $value );
 					} else {
 						$result[ $key ] = $value;
 					}
 				}
 			}
 
-			// The wp_parse_args() branch above only runs when TValue is itself an array,
+			// The nested array_merge() branch above only runs when TValue is itself an array,
 			// so the merged values never widen beyond TValue.
 
 			/**

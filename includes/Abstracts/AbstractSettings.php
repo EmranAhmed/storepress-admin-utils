@@ -1120,9 +1120,9 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 		/**
 		 * Get settings URI query arguments.
 		 *
-		 * @param array<array-key, mixed> $extra Optional. Additional arguments. Default empty array.
+		 * @param array<string, mixed> $extra Optional. Additional arguments. Default empty array.
 		 *
-		 * @return array<array-key, mixed>
+		 * @return array<string, mixed>
 		 *
 		 * @since 1.0.0
 		 */
@@ -1141,7 +1141,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 		/**
 		 * Get full admin URL for the settings page.
 		 *
-		 * @param array<array-key, mixed> $extra Optional. Additional query arguments. Default empty array.
+		 * @param array<string, mixed> $extra Optional. Additional query arguments. Default empty array.
 		 *
 		 * @return string
 		 *
@@ -1179,7 +1179,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractSettings' ) ) {
 		/**
 		 * Get form action URI.
 		 *
-		 * @param array<array-key, mixed> $extra Optional. Additional arguments. Default empty array.
+		 * @param array<string, mixed> $extra Optional. Additional arguments. Default empty array.
 		 *
 		 * @return string
 		 *

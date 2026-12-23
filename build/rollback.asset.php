@@ -3,5 +3,5 @@
 		'jquery',
 		'wp-a11y'
 	),
-	'version' => '56c0f43fec611e1e4e54'
+	'version' => '317cab33fb8b07cd8a92'
 );

@@ -330,14 +330,21 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractAdminMenu' ) ) {
 				return;
 			}
 
+			$menu_slug = $this->get_menu_slug();
+
+			// WordPress cannot register a menu without a slug.
+			if ( ! $menu_slug ) {
+				return;
+			}
+
 			$capability = $this->get_capability();
 
 			$separator_menu_position = (float) sprintf( '%d.%d', $this->get_menu_position(), self::$position );
-			$this->menu_separator( $separator_menu_position, $this->get_menu_slug(), $capability );
+			$this->menu_separator( $separator_menu_position, $menu_slug, $capability );
 			++ self::$position;
 
 			$menu_position = (float) sprintf( '%d.%d', $this->get_menu_position(), self::$position );
-			add_menu_page( esc_html( $this->get_menu_title() ), wp_kses_post( $this->get_menu_title() ), $capability, $this->get_menu_slug(), '__return_false', $this->get_menu_icon(), $menu_position );
+			add_menu_page( esc_html( $this->get_menu_title() ), wp_kses_post( $this->get_menu_title() ), $capability, $menu_slug, '__return_false', $this->get_menu_icon(), $menu_position );
 			++ self::$position;
 		}
 
@@ -358,7 +365,14 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractAdminMenu' ) ) {
 
 			foreach ( $this->get_all_pages() as $menu_slug => $submenu ) {
 
-				$page_hook_suffix = add_submenu_page( $submenu->get_menu_slug(), esc_html( $submenu->get_page_title() ), wp_kses_post( $submenu->get_page_menu_title() ), $submenu->get_page_capability(), sanitize_key( $menu_slug ), array( $submenu, 'render' ), $submenu->get_page_position() );
+				$submenu_slug = sanitize_key( $menu_slug );
+
+				// The sanitize_key() call strips every character of a slug without Latin letters or digits.
+				if ( ! $submenu_slug ) {
+					continue;
+				}
+
+				$page_hook_suffix = add_submenu_page( $submenu->get_menu_slug(), esc_html( $submenu->get_page_title() ), wp_kses_post( $submenu->get_page_menu_title() ), $submenu->get_page_capability(), $submenu_slug, array( $submenu, 'render' ), $submenu->get_page_position() );
 
 				if ( false === $page_hook_suffix ) {
 					continue;
@@ -658,7 +672,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractAdminMenu' ) ) {
 		/**
 		 * Get current page url.
 		 *
-		 * @param array<array-key, mixed> $page_args Additional args.
+		 * @param array<string, mixed> $page_args Additional args.
 		 *
 		 * @return string
 		 *

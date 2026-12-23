@@ -81,7 +81,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @see   self::is_global_cache_group()
 		 * @see   self::is_object_cache()
 		 */
-		public function __construct() {
+		protected function __construct() {
 			if ( function_exists( 'wp_cache_add_global_groups' ) && $this->is_global_cache_group() && $this->is_object_cache() ) {
 				wp_cache_add_global_groups( array( $this->get_cache_group() ) );
 			}
@@ -143,7 +143,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return string      Versioned key, max 150 characters.
 		 * @see    self::get_version()
 		 */
-		public function get_key( string $key ): string {
+		protected function get_key( string $key ): string {
 
 			$version = sanitize_key( $this->get_version() );
 
@@ -164,7 +164,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @see    self::get_version()
 		 * @see    self::set_version()
 		 */
-		public function get_version_key(): string {
+		protected function get_version_key(): string {
 			return $this->get_cache_group() . '-cache-version';
 		}
 
@@ -175,7 +175,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return string Timestamp-based version string.
 		 * @see    self::set_version()
 		 */
-		public function get_version(): string {
+		protected function get_version(): string {
 
 			// Object cache.
 			if ( $this->is_object_cache() ) {
@@ -205,7 +205,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return string The version string that was stored.
 		 * @see    self::get_version()
 		 */
-		public function set_version(): string {
+		protected function set_version(): string {
 
 			$version = (string) time();
 
@@ -226,7 +226,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return bool True on success, false on failure.
 		 * @see    self::flush()
 		 */
-		public function delete_version(): bool {
+		protected function delete_version(): bool {
 
 			if ( $this->is_object_cache() ) {
 				return wp_cache_delete( $this->get_version_key(), $this->get_cache_group() );
@@ -273,7 +273,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @param  string $key Cache key.
 		 * @return mixed       Cached value, or false on a miss or empty value.
 		 */
-		public function get_transient( string $key ) {
+		protected function get_transient( string $key ) {
 
 			$data = get_transient( $this->get_key( $key ) );
 
@@ -326,7 +326,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return bool               True if stored, false if key already existed.
 		 * @see    self::add_transient()
 		 */
-		public function add( string $key, $value, int $ttl = null ): bool {
+		public function add( string $key, $value, ?int $ttl = null ): bool {
 
 			if ( is_wp_error( $value ) ) {
 				return false;
@@ -351,7 +351,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return bool
 		 * @see    self::set_transient()
 		 */
-		public function set( string $key, $value, int $ttl = null ): bool {
+		public function set( string $key, $value, ?int $ttl = null ): bool {
 
 			if ( is_wp_error( $value ) ) {
 				return false;
@@ -376,7 +376,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return bool               True if stored, false if key already existed.
 		 * @see    self::set_transient()
 		 */
-		public function add_transient( string $key, $value, int $expiration = YEAR_IN_SECONDS ): bool {
+		protected function add_transient( string $key, $value, int $expiration = YEAR_IN_SECONDS ): bool {
 
 			$data = $this->get_transient( $key );
 
@@ -396,7 +396,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @param  int    $expiration TTL in seconds.
 		 * @return bool
 		 */
-		public function set_transient( string $key, $value, int $expiration = YEAR_IN_SECONDS ): bool {
+		protected function set_transient( string $key, $value, int $expiration = YEAR_IN_SECONDS ): bool {
 			return set_transient( $this->get_key( $key ), $value, $expiration );
 		}
 
@@ -428,7 +428,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @param  string $key Cache key.
 		 * @return bool
 		 */
-		public function delete_transient( string $key ): bool {
+		protected function delete_transient( string $key ): bool {
 			return delete_transient( $this->get_key( $key ) );
 		}
 
@@ -554,7 +554,7 @@ if ( ! class_exists( '\StorePress\AdminUtils\Abstracts\AbstractCache' ) ) {
 		 * @return void
 		 * @see    self::create_key()
 		 */
-		public function sort_data( &$data, int $depth = 0 ): void {
+		protected function sort_data( &$data, int $depth = 0 ): void {
 
 			if ( $depth > 32 ) {
 				return;

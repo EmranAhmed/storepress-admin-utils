@@ -3,5 +3,5 @@
 		'jquery',
 		'storepress-utils'
 	),
-	'version' => '8f5104b0ea7f160ecea4'
+	'version' => 'ba7c535bfb6f16e14b29'
 );
